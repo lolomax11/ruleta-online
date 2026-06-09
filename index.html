@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    text-align:center;
+    background:#1e1e1e;
+    color:white;
+}
+
+h1{
+    margin-top:20px;
+}
+
+.container{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+.ruleta{
+    width:400px;
+    height:400px;
+    border-radius:50%;
+    border:8px solid #fff;
+    margin:20px;
+    transition:transform 5s ease-out;
+}
+
+.flecha{
+    width:0;
+    height:0;
+    border-left:20px solid transparent;
+    border-right:20px solid transparent;
+    border-top:40px solid yellow;
+    margin-bottom:-10px;
+    z-index:2;
+}
+
+button{
+    padding:12px 25px;
+    font-size:18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    background:#00a8ff;
+    color:white;
+    margin:5px;
+}
+
+input{
+    padding:8px;
+    border:none;
+    border-radius:6px;
+    margin:5px;
+}
+
+/* Popup */
+
+.popup{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.75);
+    justify-content:center;
+    align-items:center;
+    z-index:999;
+    backdrop-filter:blur(4px);
+}
+
+.popup-contenido{
+    background:#2a2a2a;
+    padding:35px;
+    border-radius:20px;
+    width:80%;
+    max-width:500px;
+    animation:aparecer .3s ease;
+}
+
+.popup-contenido h2{
+    color:#00a8ff;
+}
+
+.popup-contenido p{
+    font-size:34px;
+    font-weight:bold;
+}
+
+@keyframes aparecer{
+    from{
+        transform:scale(.8);
+        opacity:0;
+    }
+    to{
+        transform:scale(1);
+        opacity:1;
+    }
+}
+</style>
+</head>
+<body>
+
+<h1>Ruleta</h1>
+
+<div class="container">
+
+    <div class="flecha"></div>
+
+    <div class="ruleta" id="ruleta"></div>
+
+    <button onclick="girar()">Girar</button>
+
+</div>
+
+<hr>
+
+<h2>Jugadores</h2>
+
+<input id="nuevoJugador" placeholder="Nombre del jugador">
+<button onclick="agregarJugador()">Agregar</button>
+
+<div id="listaJugadores"></div>
+
+<div id="popupResultado" class="popup">
+    <div class="popup-contenido">
+        <h2 id="tituloPopup">🎉 Resultado</h2>
+        <p id="textoResultado"></p>
+        <button onclick="cerrarPopup()">Cerrar</button>
+    </div>
+</div>
+
+<script>
+
+let jugadores = [
+    "Pax",
+    "Juan",
+    "Pedro",
+    "Sofía"
+];
+
+const colores = [
+    "#ff5252",
+    "#ffb142",
+    "#2ed573",
+    "#1e90ff",
+    "#a55eea",
+    "#ff6b81",
+    "#ff9ff3",
+    "#00d2d3",
+    "#feca57",
+    "#54a0ff"
+];
+
+let rotacionActual = 0;
+
+function dibujarRuleta(){
+
+    const ruleta = document.getElementById("ruleta");
+    const lista = document.getElementById("listaJugadores");
+
+    if(jugadores.length === 0){
+        ruleta.style.background = "#444";
+        return;
+    }
+
+    const angulo = 360 / jugadores.length;
+
+    let gradiente = "";
+
+    jugadores.forEach((jugador,i)=>{
+
+        const inicio = i * angulo;
+        const fin = (i+1) * angulo;
+
+        gradiente += `${colores[i % colores.length]} ${inicio}deg ${fin}deg`;
+
+        if(i < jugadores.length - 1){
+            gradiente += ",";
+        }
+    });
+
+    ruleta.style.background = `conic-gradient(${gradiente})`;
+
+    lista.innerHTML = "";
+
+    jugadores.forEach((jugador,index)=>{
+
+        lista.innerHTML += `
+            <div style="margin:8px">
+                ${jugador}
+                <button onclick="eliminarJugador(${index})">
+                    ❌
+                </button>
+            </div>
+        `;
+    });
+}
+
+function agregarJugador(){
+
+    const input =
+        document.getElementById("nuevoJugador");
+
+    if(input.value.trim() === "") return;
+
+    jugadores.push(input.value.trim());
+
+    input.value = "";
+
+    dibujarRuleta();
+}
+
+function eliminarJugador(index){
+
+    jugadores.splice(index,1);
+
+    dibujarRuleta();
+}
+
+function girar(){
+
+    if(jugadores.length <= 1){
+        return;
+    }
+
+    const ruleta =
+        document.getElementById("ruleta");
+
+    const gradosExtra =
+        Math.floor(Math.random()*360);
+
+    rotacionActual +=
+        1800 + gradosExtra;
+
+    ruleta.style.transform =
+        `rotate(${rotacionActual}deg)`;
+
+    setTimeout(()=>{
+
+        const gradosFinales =
+            rotacionActual % 360;
+
+        const angulo =
+            360 / jugadores.length;
+
+        const sector =
+            Math.floor(
+                ((360 - gradosFinales) % 360)
+                / angulo
+            );
+
+        const eliminado =
+            jugadores[sector];
+
+        jugadores.splice(sector,1);
+
+        if(jugadores.length === 1){
+
+            document.getElementById("tituloPopup")
+                .textContent = "🏆 Ganador Final";
+
+            document.getElementById("textoResultado")
+                .textContent = jugadores[0];
+
+        }else{
+
+            document.getElementById("tituloPopup")
+                .textContent = "gano el jugador";
+
+            document.getElementById("textoResultado")
+                .textContent = eliminado;
+        }
+
+        document.getElementById("popupResultado")
+            .style.display = "flex";
+
+        dibujarRuleta();
+
+    },5000);
+}
+
+function cerrarPopup(){
+
+    document.getElementById("popupResultado")
+        .style.display = "none";
+}
+
+window.onclick = function(event){
+
+    const popup =
+        document.getElementById("popupResultado");
+
+    if(event.target === popup){
+        cerrarPopup();
+    }
+}
+
+dibujarRuleta();
+
+</script>
+
+</body>
+</html>
+
